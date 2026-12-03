@@ -5,6 +5,12 @@ All notable changes to colgrep-mcp are documented here. The format follows
 `server/pyproject.toml` is the version source of truth; `cz bump` (see `CONTRIBUTING.md`)
 writes each new section below and mirrors the version into the plugin manifests.
 
+## v0.7.1 (2026-12-03)
+
+### Fixed
+
+- **search**: attach pattern and glob values so a leading dash is not read as a flag
+
 ## v0.7.0 (2026-11-27)
 
 ### Added
