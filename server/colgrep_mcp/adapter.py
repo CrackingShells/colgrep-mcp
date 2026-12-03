@@ -231,6 +231,12 @@ class ColgrepAdapter:
 
         `_run` is responsible for `--color never`; this only ever returns the
         subcommand-specific argv so it can be unit-tested on its own.
+
+        Agent-supplied strings (pattern, globs) are attached to their long flag
+        (`--pattern=<p>`): passed as a separate word, a value that spells a
+        colgrep flag (`--json`, `-k`) is parsed as that flag and colgrep exits 2.
+        The short attached form `-e=<p>` keeps the `=` in the value and silently
+        matches nothing (`__reports__/search_argv/00-observation_dash_leading_pattern_v0.md`).
         """
         if req.query is not None and req.query.startswith("-"):
             raise ColgrepError(f"query must not start with '-' (would be parsed as a flag): {req.query!r}")
@@ -238,19 +244,16 @@ class ColgrepAdapter:
         argv: list[str] = ["search", "--json", "-y"]
 
         if req.pattern is not None:
-            argv += ["-e", req.pattern]
+            argv.append(f"--pattern={req.pattern}")
         if req.fixed_string:
             argv.append("-F")
         if req.whole_word:
             argv.append("-w")
         if req.case_sensitive:
             argv.append("-s")
-        for pattern in req.include:
-            argv += ["--include", pattern]
-        for pattern in req.exclude:
-            argv += ["--exclude", pattern]
-        for name in req.exclude_dir:
-            argv += ["--exclude-dir", name]
+        argv += [f"--include={pattern}" for pattern in req.include]
+        argv += [f"--exclude={pattern}" for pattern in req.exclude]
+        argv += [f"--exclude-dir={name}" for name in req.exclude_dir]
         if req.limit is not None:
             argv += ["-k", str(req.limit)]
         if req.code_only:
