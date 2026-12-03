@@ -53,7 +53,7 @@ def test_argv_base_shape():
 @pytest.mark.parametrize(
     "field, value, expected_fragment",
     [
-        ("pattern", "def .*parse", ["-e", "def .*parse"]),
+        ("pattern", "--json", ["--pattern=--json"]),
         ("fixed_string", True, ["-F"]),
         ("whole_word", True, ["-w"]),
         ("case_sensitive", True, ["-s"]),
@@ -90,8 +90,8 @@ def test_argv_scalar_flags_absent_when_unset(field, falsy_value):
     req = _base_request(**{field: falsy_value})
     argv = adapter.build_search_argv(req)
 
-    flag_tokens = {"-e", "-F", "-w", "-s", "--code-only", "--semantic-only", "--alpha", "--no-update"}
-    used_flags = set(argv) & flag_tokens
+    flag_tokens = {"--pattern", "-F", "-w", "-s", "--code-only", "--semantic-only", "--alpha", "--no-update"}
+    used_flags = {tok.split("=", 1)[0] for tok in argv} & flag_tokens
     # Only flags for fields not set in this parametrisation may appear (none
     # of them are set here besides the field under test, which is falsy).
     assert used_flags == set()
@@ -107,14 +107,12 @@ def test_argv_scalar_flags_absent_when_unset(field, falsy_value):
 )
 def test_argv_repeated_flags(field, cli_flag):
     adapter = ColgrepAdapter()
-    req = _base_request(**{field: ["a", "b"]})
+    # "-k" spells a colgrep flag: passed as a separate word, clap would read it as one.
+    req = _base_request(**{field: ["-k", "b"]})
     argv = adapter.build_search_argv(req)
 
-    # Each value gets its own flag occurrence, in order.
-    idx = [i for i, tok in enumerate(argv) if tok == cli_flag]
-    assert len(idx) == 2
-    assert argv[idx[0] + 1] == "a"
-    assert argv[idx[1] + 1] == "b"
+    # Each value gets its own flag occurrence, attached, in order.
+    assert [tok for tok in argv if tok.startswith(f"{cli_flag}=")] == [f"{cli_flag}=-k", f"{cli_flag}=b"]
 
 
 def test_argv_limit_present_when_set():
@@ -135,7 +133,7 @@ def test_argv_query_omitted_when_none_and_pattern_set():
     req = _base_request(query=None, pattern="def parse_args")
     argv = adapter.build_search_argv(req)
 
-    assert "def parse_args" in argv  # the pattern value itself
+    assert "--pattern=def parse_args" in argv
     # No bare positional query token beyond the pattern's own value and the path.
     assert argv[-1] == _PROJ
     assert argv.count(_PROJ) == 1
@@ -154,7 +152,7 @@ def test_argv_full_flag_order_smoke():
     req = _base_request(query="x", pattern="y", include=["*.py"], limit=None)
     argv = adapter.build_search_argv(req)
 
-    assert argv == ["search", "--json", "-y", "-e", "y", "--include", "*.py", "x", _PROJ]
+    assert argv == ["search", "--json", "-y", "--pattern=y", "--include=*.py", "x", _PROJ]
 
 
 def test_argv_rejects_query_starting_with_dash():

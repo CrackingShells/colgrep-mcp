@@ -121,9 +121,9 @@ async def test_search_pattern_and_include_flags_reach_argv(settings_env, monkeyp
         )
 
     argv = json.loads(argv_file.read_text())
-    assert argv[argv.index("-e") + 1] == "foo"
-    assert argv[argv.index("--include") + 1] == "*.py"
-    assert argv[argv.index("--exclude-dir") + 1] == "node_modules"
+    assert "--pattern=foo" in argv
+    assert "--include=*.py" in argv
+    assert "--exclude-dir=node_modules" in argv
     assert "-s" in argv
 
 
